@@ -1,0 +1,287 @@
+<!DOCTYPE html>
+<html lang="hu">
+<head>
+<meta charset="UTF-8">
+<title>Jelvénykészítő</title>
+<meta name="claude:search" content="Jelvénykészítő (kitűző sablon generátor): képből 25–75 mm-es kerek jelvényt készít, kifutóval, és A4-es nyomtatható ívre rendezi. Mobilbarát, PNG letöltéssel. Hasonló: button badge template maker.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<style>
+:root{--bg:#f1f5f9;--panel:#fff;--alt:#e2e8f0;--bd:#cbd5e1;--tx:#0f172a;--mu:#64748b;--ac:#059669;--acx:#fff;--bl:#2563eb;--rd:#dc2626;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media(prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0f172a;--panel:#1e293b;--alt:#0f172a;--bd:#334155;--tx:#f8fafc;--mu:#94a3b8;--ac:#10b981;--acx:#04281c;--bl:#3b82f6;--rd:#f87171}}
+:root[data-theme="dark"]{--bg:#0f172a;--panel:#1e293b;--alt:#0f172a;--bd:#334155;--tx:#f8fafc;--mu:#94a3b8;--ac:#10b981;--acx:#04281c;--bl:#3b82f6;--rd:#f87171}
+*{box-sizing:border-box;margin:0;padding:0;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+body{background:var(--bg);color:var(--tx);padding:12px;line-height:1.4}
+.wrap{max-width:1180px;margin:0 auto}
+header{display:flex;flex-wrap:wrap;gap:10px;justify-content:space-between;align-items:center;background:var(--panel);border:1px solid var(--bd);border-radius:14px;padding:12px 14px;margin-bottom:12px}
+h1{font-size:1.1rem}
+.badge{background:var(--ac);color:var(--acx);border-radius:99px;padding:2px 10px;font-size:.78rem;font-weight:700;margin-left:8px}
+.grid{display:grid;gap:12px;grid-template-columns:1fr}
+@media(min-width:900px){.grid{grid-template-columns:400px 1fr;align-items:start}}
+.card{background:var(--panel);border:1px solid var(--bd);border-radius:14px;padding:14px}
+.st{font-size:.78rem;text-transform:uppercase;letter-spacing:.05em;color:var(--mu);font-weight:700;margin:4px 0 8px;display:flex;justify-content:space-between}
+button{font:inherit;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.btn{padding:11px 12px;border:1px solid var(--bd);border-radius:9px;font-weight:600;font-size:.86rem;background:var(--alt);color:var(--tx)}
+.btn:active{transform:scale(.97)}
+.p{background:var(--ac);color:var(--acx);border-color:var(--ac)}
+.b{background:var(--bl);color:#fff;border-color:var(--bl)}
+.d{color:var(--rd)}
+.row{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:8px}
+.upl{display:block;width:100%;text-align:center;padding:14px;border:2px dashed var(--bl);border-radius:10px;color:var(--bl);font-weight:700;cursor:pointer;margin-bottom:12px}
+.upl input{position:absolute;width:1px;height:1px;opacity:0}
+.sizes{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-bottom:12px}
+.sizes .btn.on{background:var(--ac);color:var(--acx);border-color:var(--ac)}
+.ed{width:100%;max-width:340px;aspect-ratio:1;margin:0 auto 12px;display:block;border-radius:12px;border:1px solid var(--bd);touch-action:none;background:#0b1020;cursor:grab}
+.cg{margin-bottom:10px}.ch{display:flex;justify-content:space-between;font-size:.82rem;color:var(--mu)}.ch b{color:var(--tx)}
+input[type=range]{width:100%;accent-color:var(--ac)}
+.sw{display:flex;gap:8px;align-items:center;margin-bottom:12px}
+.sw .btn{flex:1}.sw input[type=color]{width:38px;height:38px;border:0;background:none}
+.sheetbox{max-width:620px;margin:0 auto;background:var(--alt);padding:8px;border-radius:12px}
+#sheet{width:100%;display:block;aspect-ratio:210/297;background:#fff;box-shadow:0 6px 18px rgba(0,0,0,.25)}
+.stat{font-size:.8rem;color:var(--mu);margin:6px 0 10px}
+.modal{display:none;position:fixed;inset:0;background:rgba(0,0,0,.85);z-index:9;padding:14px;overflow:auto;align-items:center;justify-content:center}
+.modal.open{display:flex}
+.mb{background:var(--panel);border-radius:14px;padding:14px;max-width:520px;width:100%;text-align:center}
+.mb p{font-size:.85rem;color:var(--mu);margin:6px 0 10px}
+.mb img{width:100%;max-height:60vh;object-fit:contain;background:#fff;border-radius:8px;margin-bottom:10px}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header>
+  <div><h1 style="display:inline">Jelvénykészítő</h1><span class="badge" id="sizeBadge">25 mm</span></div>
+  <div style="display:flex;gap:8px;flex-wrap:wrap">
+    <button class="btn p" id="dlBtn">PNG letöltés (300 DPI)</button>
+    <button class="btn b" id="viewBtn">Kép megnyitása / mentése</button>
+  </div>
+</header>
+<div class="grid">
+ <div class="card">
+  <label class="upl" id="upl"><span id="uplTxt">Kép kiválasztása</span><input type="file" id="file" accept="image/*"></label>
+  <div class="st"><span>Jelvényméret (látható előlap)</span><span id="cutInfo">Kivágás: 35 mm</span></div>
+  <div class="sizes" id="sizes"></div>
+  <canvas class="ed" id="ed" width="640" height="640"></canvas>
+  <div class="cg"><div class="ch"><span>Nagyítás</span><b id="zv">100%</b></div><input type="range" id="zoom" min="0.2" max="4" step="0.01" value="1"></div>
+  <div class="cg"><div class="ch"><span>Elforgatás</span><b id="rv">0°</b></div><input type="range" id="rot" min="-180" max="180" step="1" value="0"></div>
+  <div class="cg"><div class="ch"><span>Kivágási átmérő</span><b id="cv">35 mm</b></div><input type="range" id="cut" min="31" max="41" step="0.5" value="35"></div>
+  <div class="st"><span>Perem kitöltése</span></div>
+  <div class="sw">
+    <button class="btn p" id="mExt">Kép kiterjesztése</button>
+    <button class="btn" id="mSol">Egyszínű</button>
+    <input type="color" id="col" value="#ffffff" title="Peremszín">
+  </div>
+  <div class="row"><button class="btn" id="center">Középre</button><button class="btn" id="reset">Alaphelyzet</button></div>
+  <div class="row" style="margin:0"><button class="btn p" id="add">+ 1 db az ívre</button><button class="btn b" id="fill">Teljes ív</button></div>
+ </div>
+ <div class="card">
+  <div class="st"><span>A4 ív (210 × 297 mm)</span><button class="btn d" id="clear" style="padding:6px 10px">Ív törlése</button></div>
+  <div class="stat" id="stat"></div>
+  <div class="sheetbox"><canvas id="sheet"></canvas></div>
+  <p class="stat" style="text-align:center;margin-top:10px">Nyomtatáskor 100%-os méretet válassz (ne „illesztés”). A lap tetején lévő 50 mm-es vonalzóval ellenőrizheted.</p>
+ </div>
+</div>
+</div>
+<div class="modal" id="modal"><div class="mb">
+  <b>Kész A4 ív (300 DPI)</b>
+  <p>Tartsd hosszan az ujjad a képen, és válaszd a „Kép letöltése” lehetőséget.</p>
+  <img id="mimg" alt="A4 ív">
+  <div class="row" style="margin:0"><button class="btn p" id="mdl">Letöltés</button><button class="btn" id="mclose">Bezárás</button></div>
+</div></div>
+<script>
+(function(){
+var S={img:null,face:25,cut:35,zoom:1,rot:0,ox:0,oy:0,mode:'ext',col:'#ffffff'};
+var badges=[],hits=[];
+var $=function(i){return document.getElementById(i)};
+var ed=$('ed'),ex=ed.getContext('2d'),sheet=$('sheet');
+var SIZES=[[25,35],[32,44],[37,48],[44,55],[50,61],[56,67],[58,70],[75,86]];
+
+SIZES.forEach(function(p,i){
+  var b=document.createElement('button');b.className='btn'+(i===0?' on':'');b.textContent=p[0]+' mm';
+  b.onclick=function(){
+    [].forEach.call($('sizes').children,function(x){x.classList.remove('on')});b.classList.add('on');
+    S.face=p[0];S.cut=p[1];$('cut').min=p[0]+6;$('cut').max=p[0]+16;$('cut').value=p[1];
+    resetPos();labels();drawEd();
+  };
+  $('sizes').appendChild(b);
+});
+
+function labels(){
+  $('sizeBadge').textContent=S.face+' mm';
+  $('cutInfo').textContent='Kivágás: '+S.cut+' mm';
+  $('cv').textContent=S.cut+' mm';
+  $('zv').textContent=Math.round(S.zoom*100)+'%';
+  $('rv').textContent=S.rot+'°';
+}
+function resetPos(){S.ox=0;S.oy=0;S.zoom=1;S.rot=0;$('zoom').value=1;$('rot').value=0}
+
+function badge(ctx,cx,cy,b,guides){
+  var cr=b.cut/2,fr=b.face/2;
+  ctx.save();
+  ctx.beginPath();ctx.arc(cx,cy,cr,0,6.2832);ctx.clip();
+  ctx.fillStyle=b.mode==='sol'?b.col:'#fff';
+  ctx.fillRect(cx-cr,cy-cr,b.cut,b.cut);
+  if(b.mode==='sol'){ctx.beginPath();ctx.arc(cx,cy,fr,0,6.2832);ctx.clip();}
+  if(b.img){
+    var d=b.mode==='sol'?b.face:b.cut;
+    var sc=d/Math.min(b.img.width,b.img.height)*b.zoom;
+    ctx.translate(cx+b.ox,cy+b.oy);ctx.rotate(b.rot*Math.PI/180);
+    ctx.drawImage(b.img,-b.img.width*sc/2,-b.img.height*sc/2,b.img.width*sc,b.img.height*sc);
+  }
+  ctx.restore();
+  if(guides){
+    ctx.save();
+    ctx.beginPath();ctx.arc(cx,cy,cr,0,6.2832);ctx.strokeStyle='#64748b';ctx.lineWidth=.25;ctx.stroke();
+    ctx.beginPath();ctx.arc(cx,cy,fr,0,6.2832);ctx.strokeStyle='#10b981';ctx.lineWidth=.3;ctx.setLineDash([1.2,1.2]);ctx.stroke();
+    ctx.restore();
+  }
+}
+
+function drawEd(){
+  var w=ed.width,view=S.cut*1.3,k=w/view,c=view/2;
+  ex.setTransform(1,0,0,1,0,0);ex.fillStyle='#0b1020';ex.fillRect(0,0,w,w);
+  ex.setTransform(k,0,0,k,0,0);
+  if(S.img){
+    var d=S.mode==='sol'?S.face:S.cut,sc=d/Math.min(S.img.width,S.img.height)*S.zoom;
+    ex.save();ex.globalAlpha=.25;ex.translate(c+S.ox,c+S.oy);ex.rotate(S.rot*Math.PI/180);
+    ex.drawImage(S.img,-S.img.width*sc/2,-S.img.height*sc/2,S.img.width*sc,S.img.height*sc);ex.restore();
+  }
+  badge(ex,c,c,S,true);
+  ex.strokeStyle='rgba(255,255,255,.4)';ex.lineWidth=.2;ex.beginPath();
+  ex.moveTo(c-2,c);ex.lineTo(c+2,c);ex.moveTo(c,c-2);ex.lineTo(c,c+2);ex.stroke();
+}
+
+/* kép betöltése */
+function setImg(im,name){S.img=im;resetPos();labels();drawEd();$('uplTxt').textContent='Betöltve: '+(name||'kép').slice(0,24)+' – másik kép';}
+$('file').onchange=function(e){
+  var f=e.target.files&&e.target.files[0];if(!f)return;
+  $('uplTxt').textContent='Betöltés…';
+  var r=new FileReader();
+  r.onload=function(ev){var im=new Image();im.onload=function(){setImg(im,f.name)};im.onerror=function(){$('uplTxt').textContent='Ezt a képet nem tudtam megnyitni'};im.src=ev.target.result};
+  r.readAsDataURL(f);
+};
+
+/* csúszkák és gombok */
+$('zoom').oninput=function(){S.zoom=+this.value;labels();drawEd()};
+$('rot').oninput=function(){S.rot=+this.value;labels();drawEd()};
+$('cut').oninput=function(){S.cut=+this.value;labels();drawEd()};
+function setMode(m){S.mode=m;$('mExt').classList.toggle('p',m==='ext');$('mSol').classList.toggle('p',m==='sol');drawEd()}
+$('mExt').onclick=function(){setMode('ext')};
+$('mSol').onclick=function(){setMode('sol')};
+$('col').oninput=function(){S.col=this.value;setMode('sol')};
+$('center').onclick=function(){S.ox=0;S.oy=0;drawEd()};
+$('reset').onclick=function(){resetPos();labels();drawEd()};
+
+/* húzás, görgő, két ujjas nagyítás és forgatás */
+var ptr={},pin=null;
+function mmPerPx(){return S.cut*1.3/ed.getBoundingClientRect().width}
+ed.addEventListener('pointerdown',function(e){
+  ed.setPointerCapture(e.pointerId);ptr[e.pointerId]={x:e.clientX,y:e.clientY};pin=null;
+});
+ed.addEventListener('pointermove',function(e){
+  var p=ptr[e.pointerId];if(!p)return;
+  var ids=Object.keys(ptr);
+  if(ids.length===1){
+    var f=mmPerPx();S.ox+=(e.clientX-p.x)*f;S.oy+=(e.clientY-p.y)*f;
+    p.x=e.clientX;p.y=e.clientY;drawEd();
+  }else if(ids.length>=2){
+    p.x=e.clientX;p.y=e.clientY;
+    var a=ptr[ids[0]],b=ptr[ids[1]],dx=b.x-a.x,dy=b.y-a.y;
+    var dist=Math.hypot(dx,dy),ang=Math.atan2(dy,dx)*180/Math.PI;
+    if(!pin){pin={d:dist,a:ang,z:S.zoom,r:S.rot}}
+    else{
+      S.zoom=Math.min(4,Math.max(.2,pin.z*dist/pin.d));
+      var r=Math.round(pin.r+ang-pin.a);while(r>180)r-=360;while(r<-180)r+=360;S.rot=r;
+      $('zoom').value=S.zoom;$('rot').value=S.rot;labels();drawEd();
+    }
+  }
+});
+function up(e){delete ptr[e.pointerId];pin=null}
+ed.addEventListener('pointerup',up);ed.addEventListener('pointercancel',up);
+ed.addEventListener('wheel',function(e){
+  e.preventDefault();S.zoom=Math.min(4,Math.max(.2,S.zoom+(e.deltaY<0?.06:-.06)));
+  $('zoom').value=S.zoom;labels();drawEd();
+},{passive:false});
+
+/* A4 ív */
+function snap(){return {img:S.img,face:S.face,cut:S.cut,zoom:S.zoom,rot:S.rot,ox:S.ox,oy:S.oy,mode:S.mode,col:S.col}}
+var GAP=2,MX=8,TOP=18,BOT=8;
+function cap(cut){
+  var c=Math.floor((210-2*MX+GAP)/(cut+GAP)),r=Math.floor((297-TOP-BOT+GAP)/(cut+GAP));
+  return Math.max(1,c*r);
+}
+function renderA4(cv,dpi){
+  var k=dpi/25.4;cv.width=Math.round(210*k);cv.height=Math.round(297*k);
+  var c=cv.getContext('2d');c.fillStyle='#fff';c.fillRect(0,0,cv.width,cv.height);
+  c.setTransform(k,0,0,k,0,0);
+  c.strokeStyle='#334155';c.fillStyle='#334155';c.lineWidth=.3;
+  c.beginPath();c.moveTo(10,10);c.lineTo(60,10);c.stroke();
+  for(var m=0;m<=50;m+=5){var t=m%10===0?2.5:1.5;c.beginPath();c.moveTo(10+m,10);c.lineTo(10+m,10-t);c.stroke();}
+  c.font='2.6px sans-serif';c.fillText('Vonalzó: 50 mm (nyomtatás: 100%)',64,10);
+  var x=MX,y=TOP,rowH=0,rects=[];
+  badges.forEach(function(b,i){
+    if(x+b.cut>210-MX){x=MX;y+=rowH+GAP;rowH=0}
+    if(y+b.cut>297-BOT)return;
+    var cx=x+b.cut/2,cy=y+b.cut/2;
+    badge(c,cx,cy,b,true);rects.push({i:i,cx:cx,cy:cy,r:b.cut/2});
+    x+=b.cut+GAP;rowH=Math.max(rowH,b.cut);
+  });
+  return rects;
+}
+function drawSheet(){
+  hits=renderA4(sheet,130);
+  $('stat').textContent=hits.length+' db jelvény az íven • koppints egy jelvényre a törléshez';
+}
+$('add').onclick=function(){badges.push(snap());drawSheet()};
+$('fill').onclick=function(){var n=cap(S.cut),s=snap();badges=[];for(var i=0;i<n;i++)badges.push(s);drawSheet()};
+$('clear').onclick=function(){badges=[];drawSheet()};
+sheet.addEventListener('click',function(e){
+  var r=sheet.getBoundingClientRect(),mx=(e.clientX-r.left)/r.width*210,my=(e.clientY-r.top)/r.height*297;
+  for(var i=hits.length-1;i>=0;i--){
+    if(Math.hypot(mx-hits[i].cx,my-hits[i].cy)<=hits[i].r){badges.splice(hits[i].i,1);drawSheet();break}
+  }
+});
+
+/* letöltés, mentés */
+function makeBlob(cb){
+  var cv=document.createElement('canvas');renderA4(cv,300);
+  cv.toBlob(function(b){cb(b,cv)},'image/png');
+}
+var fname=function(){return 'jelveny_iv_'+S.face+'mm_A4_300dpi.png'};
+function save(blob){
+  if(!window.claude||!window.claude.use){
+    var u=URL.createObjectURL(blob),a=document.createElement('a');
+    a.href=u;a.download=fname();document.body.appendChild(a);a.click();
+    setTimeout(function(){document.body.removeChild(a);URL.revokeObjectURL(u)},1500);
+    return;
+  }
+  claude.use('downloads').then(function(d){
+    if(d){d.save({filename:fname(),data:blob}).catch(function(){})}
+    else{showModal()}
+  }).catch(showModal);
+}
+function showModal(){
+  makeBlob(function(b){
+    var u=URL.createObjectURL(b);$('mimg').src=u;$('modal').classList.add('open');
+  });
+}
+$('dlBtn').onclick=function(){makeBlob(function(b){save(b)})};
+$('mdl').onclick=function(){makeBlob(function(b){save(b)})};
+$('viewBtn').onclick=showModal;
+$('mclose').onclick=function(){$('modal').classList.remove('open')};
+$('modal').onclick=function(e){if(e.target===$('modal'))$('modal').classList.remove('open')};
+
+/* minta kép indításkor */
+(function(){
+  var c=document.createElement('canvas');c.width=c.height=600;var x=c.getContext('2d');
+  var g=x.createRadialGradient(300,300,30,300,300,300);g.addColorStop(0,'#34d399');g.addColorStop(.6,'#059669');g.addColorStop(1,'#064e3b');
+  x.fillStyle=g;x.fillRect(0,0,600,600);
+  x.fillStyle='#fff';x.textAlign='center';x.textBaseline='middle';
+  x.font='bold 56px sans-serif';x.fillText('MINTA',300,270);
+  x.font='28px sans-serif';x.fillText('Válassz saját képet!',300,335);
+  var im=new Image();im.onload=function(){S.img=im;labels();drawEd();$('fill').click()};im.src=c.toDataURL();
+})();
+labels();drawEd();
+})();
+</script>
+</body>
+</html>
