@@ -50,6 +50,7 @@ input[type=range]{width:100%;accent-color:var(--ac)}
   <div><h1 style="display:inline">Jelvénykészítő</h1><span class="badge" id="sizeBadge">25 mm</span></div>
   <div style="display:flex;gap:8px;flex-wrap:wrap">
     <button class="btn p" id="dlBtn">PNG letöltés (300 DPI)</button>
+    <button class="btn b" id="pdfBtn">PDF letöltés (A4)</button>
     <button class="btn b" id="viewBtn">Kép megnyitása / mentése</button>
   </div>
 </header>
@@ -245,15 +246,16 @@ function makeBlob(cb){
   cv.toBlob(function(b){cb(b,cv)},'image/png');
 }
 var fname=function(){return 'jelveny_iv_'+S.face+'mm_A4_300dpi.png'};
-function save(blob){
+function save(blob,name){
+  var fn=name||fname();
   if(!window.claude||!window.claude.use){
     var u=URL.createObjectURL(blob),a=document.createElement('a');
-    a.href=u;a.download=fname();document.body.appendChild(a);a.click();
+    a.href=u;a.download=fn;document.body.appendChild(a);a.click();
     setTimeout(function(){document.body.removeChild(a);URL.revokeObjectURL(u)},1500);
     return;
   }
   claude.use('downloads').then(function(d){
-    if(d){d.save({filename:fname(),data:blob}).catch(function(){})}
+    if(d){d.save({filename:fn,data:blob}).catch(function(){})}
     else{showModal()}
   }).catch(showModal);
 }
@@ -262,6 +264,35 @@ function showModal(){
     var u=URL.createObjectURL(b);$('mimg').src=u;$('modal').classList.add('open');
   });
 }
+
+/* pontos méretű A4 PDF (a kép 1:1-ben az egész lapot kitölti) */
+function makePdf(jpg,w,h){
+  var enc=new TextEncoder(),parts=[],offs=[],len=0;
+  function add(x){var b=typeof x==='string'?enc.encode(x):x;parts.push(b);len+=b.length}
+  function obj(n,body){offs[n]=len;add(n+' 0 obj\n'+body+'\nendobj\n')}
+  add('%PDF-1.4\n');
+  obj(1,'<</Type/Catalog/Pages 2 0 R>>');
+  obj(2,'<</Type/Pages/Kids[3 0 R]/Count 1>>');
+  obj(3,'<</Type/Page/Parent 2 0 R/MediaBox[0 0 595.276 841.89]/Resources<</XObject<</Im0 5 0 R>>>>/Contents 4 0 R>>');
+  var cs='q 595.276 0 0 841.89 0 0 cm /Im0 Do Q';
+  obj(4,'<</Length '+cs.length+'>>\nstream\n'+cs+'\nendstream');
+  offs[5]=len;
+  add('5 0 obj\n<</Type/XObject/Subtype/Image/Width '+w+'/Height '+h+'/ColorSpace/DeviceRGB/BitsPerComponent 8/Filter/DCTDecode/Length '+jpg.length+'>>\nstream\n');
+  add(jpg);add('\nendstream\nendobj\n');
+  var xr=len,x='xref\n0 6\n0000000000 65535 f \n';
+  for(var i=1;i<=5;i++)x+=('0000000000'+offs[i]).slice(-10)+' 00000 n \n';
+  x+='trailer\n<</Size 6/Root 1 0 R>>\nstartxref\n'+xr+'\n%%EOF';
+  add(x);
+  return new Blob(parts,{type:'application/pdf'});
+}
+$('pdfBtn').onclick=function(){
+  var cv=document.createElement('canvas');renderA4(cv,300);
+  cv.toBlob(function(b){
+    b.arrayBuffer().then(function(buf){
+      save(makePdf(new Uint8Array(buf),cv.width,cv.height),'jelveny_iv_'+S.face+'mm_A4.pdf');
+    });
+  },'image/jpeg',0.95);
+};
 $('dlBtn').onclick=function(){makeBlob(function(b){save(b)})};
 $('mdl').onclick=function(){makeBlob(function(b){save(b)})};
 $('viewBtn').onclick=showModal;
