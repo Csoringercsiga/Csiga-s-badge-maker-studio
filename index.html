@@ -75,6 +75,7 @@ input[type=range]{width:100%;accent-color:var(--ac)}
  <div class="card">
   <div class="st"><span>A4 ív (210 × 297 mm)</span><button class="btn d" id="clear" style="padding:6px 10px">Ív törlése</button></div>
   <div class="stat" id="stat"></div>
+  <label class="stat" style="display:flex;gap:8px;align-items:center;cursor:pointer;margin-bottom:8px"><input type="checkbox" id="noDash" style="width:18px;height:18px;accent-color:var(--ac)"> Szaggatott vonal elrejtése mentéskor (PNG / PDF)</label>
   <div class="sheetbox"><canvas id="sheet"></canvas></div>
   <p class="stat" style="text-align:center;margin-top:10px">Nyomtatáskor 100%-os méretet válassz (ne „illesztés”). A lap tetején lévő 50 mm-es vonalzóval ellenőrizheted.</p>
  </div>
@@ -130,7 +131,7 @@ function badge(ctx,cx,cy,b,guides){
   if(guides){
     ctx.save();
     ctx.beginPath();ctx.arc(cx,cy,cr,0,6.2832);ctx.strokeStyle='#64748b';ctx.lineWidth=.25;ctx.stroke();
-    ctx.beginPath();ctx.arc(cx,cy,fr,0,6.2832);ctx.strokeStyle='#f97316';ctx.lineWidth=.3;ctx.setLineDash([1.2,1.2]);ctx.stroke();
+    if(guides!=='cut'){ctx.beginPath();ctx.arc(cx,cy,fr,0,6.2832);ctx.strokeStyle='#f97316';ctx.lineWidth=.3;ctx.setLineDash([1.2,1.2]);ctx.stroke();}
     ctx.restore();
   }
 }
@@ -208,7 +209,7 @@ function cap(cut){
   var c=Math.floor((210-2*MX+GAP)/(cut+GAP)),r=Math.floor((297-TOP-BOT+GAP)/(cut+GAP));
   return Math.max(1,c*r);
 }
-function renderA4(cv,dpi){
+function renderA4(cv,dpi,exp){
   var k=dpi/25.4;cv.width=Math.round(210*k);cv.height=Math.round(297*k);
   var c=cv.getContext('2d');c.fillStyle='#fff';c.fillRect(0,0,cv.width,cv.height);
   c.setTransform(k,0,0,k,0,0);
@@ -221,7 +222,7 @@ function renderA4(cv,dpi){
     if(x+b.cut>210-MX){x=MX;y+=rowH+GAP;rowH=0}
     if(y+b.cut>297-BOT)return;
     var cx=x+b.cut/2,cy=y+b.cut/2;
-    badge(c,cx,cy,b,true);rects.push({i:i,cx:cx,cy:cy,r:b.cut/2});
+    badge(c,cx,cy,b,(exp&&hideDash)?'cut':true);rects.push({i:i,cx:cx,cy:cy,r:b.cut/2});
     x+=b.cut+GAP;rowH=Math.max(rowH,b.cut);
   });
   return rects;
@@ -242,7 +243,7 @@ sheet.addEventListener('click',function(e){
 
 /* letöltés, mentés */
 function makeBlob(cb){
-  var cv=document.createElement('canvas');renderA4(cv,300);
+  var cv=document.createElement('canvas');renderA4(cv,300,true);
   cv.toBlob(function(b){cb(b,cv)},'image/png');
 }
 var fname=function(){return 'jelveny_iv_'+S.face+'mm_A4_300dpi.png'};
@@ -265,6 +266,8 @@ function showModal(){
   });
 }
 
+var hideDash=false;
+$('noDash').onchange=function(){hideDash=this.checked};
 /* pontos méretű A4 PDF (a kép 1:1-ben az egész lapot kitölti) */
 function makePdf(jpg,w,h){
   var enc=new TextEncoder(),parts=[],offs=[],len=0;
@@ -286,7 +289,7 @@ function makePdf(jpg,w,h){
   return new Blob(parts,{type:'application/pdf'});
 }
 $('pdfBtn').onclick=function(){
-  var cv=document.createElement('canvas');renderA4(cv,300);
+  var cv=document.createElement('canvas');renderA4(cv,300,true);
   cv.toBlob(function(b){
     b.arrayBuffer().then(function(buf){
       save(makePdf(new Uint8Array(buf),cv.width,cv.height),'jelveny_iv_'+S.face+'mm_A4.pdf');
