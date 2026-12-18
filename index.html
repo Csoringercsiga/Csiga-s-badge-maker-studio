@@ -5,8 +5,8 @@
 <title>Badge Maker Studio</title>
 <link rel="manifest" href="manifest.json">
 <meta name="theme-color" content="#000000">
-<link rel="icon" href="icon-192.png">
-<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="icon" href="icon-v2-192.png">
+<link rel="apple-touch-icon" href="icon-v2-192.png">
 <meta name="claude:search" content="Jelvénykészítő (kitűző sablon generátor): képből 25–75 mm-es kerek jelvényt készít, kifutóval, és A4-es nyomtatható ívre rendezi. Mobilbarát, PNG letöltéssel. Hasonló: button badge template maker.">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <style>
@@ -86,7 +86,7 @@ input[type=range]{width:100%;accent-color:var(--ac)}
   <div class="st"><span>A4 ív (210 × 297 mm)</span><button class="btn d" id="clear" style="padding:6px 10px">Ív törlése</button></div>
   <div class="stat" id="stat"></div>
   <label class="stat" style="display:flex;gap:8px;align-items:center;cursor:pointer;margin-bottom:8px"><input type="checkbox" id="noDash" style="width:18px;height:18px;accent-color:var(--ac)"> Szaggatott vonal elrejtése mentéskor</label>
-  <label class="stat" style="display:flex;gap:8px;align-items:center;cursor:pointer;margin-bottom:8px"><input type="checkbox" id="marks" style="width:18px;height:18px;accent-color:var(--ac)"> Vágásjelek (kis jelek a körök mellett)</label>
+  <label class="stat" style="display:flex;gap:8px;align-items:center;cursor:pointer;margin-bottom:8px"><input type="checkbox" id="marks" style="width:18px;height:18px;accent-color:var(--ac)"> Vágásjelek (szaggatott vágóvonal)</label>
   <div class="sheetbox"><canvas id="sheet"></canvas></div>
   <p class="stat" style="text-align:center;margin-top:10px">Nyomtatáskor 100%-os méretet válassz (ne „illesztés”). A lap tetején lévő 50 mm-es vonalzóval ellenőrizheted.</p>
  </div>
@@ -287,8 +287,8 @@ function drawText(ctx,cx,cy,b){
   ctx.restore();
 }
 function ticks(c,cx,cy,r){
-  c.save();c.strokeStyle='#000';c.lineWidth=.2;c.setLineDash([]);
-  for(var i=0;i<4;i++){var a=i*Math.PI/2,co=Math.cos(a),si=Math.sin(a);c.beginPath();c.moveTo(cx+co*(r+.3),cy+si*(r+.3));c.lineTo(cx+co*(r+1.1),cy+si*(r+1.1));c.stroke()}
+  c.save();c.strokeStyle='#000';c.lineWidth=.25;c.setLineDash([1.6,1]);
+  c.beginPath();c.arc(cx,cy,r,0,6.2832);c.stroke();
   c.restore();
 }
 function persist(){
