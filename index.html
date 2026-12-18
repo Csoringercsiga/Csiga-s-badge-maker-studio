@@ -63,7 +63,6 @@ input[type=range]{width:100%;accent-color:var(--ac)}
   <div class="sizes" id="sizes"></div>
   <canvas class="ed" id="ed" width="640" height="640"></canvas>
   <div class="cg"><div class="ch"><span>Nagyítás</span><b id="zv">100%</b></div><input type="range" id="zoom" min="0.2" max="4" step="0.01" value="1"></div>
-  <div class="cg"><div class="ch"><span>Elforgatás</span><b id="rv">0°</b></div><input type="range" id="rot" min="-180" max="180" step="1" value="0"></div>
   <div class="cg"><div class="ch"><span>Kivágási átmérő</span><b id="cv">35 mm</b></div><input type="range" id="cut" min="31" max="41" step="0.5" value="35"></div>
   <div class="st"><span>Perem kitöltése</span></div>
   <div class="sw">
@@ -71,6 +70,15 @@ input[type=range]{width:100%;accent-color:var(--ac)}
     <button class="btn" id="mSol">Egyszínű</button>
     <input type="color" id="col" value="#ffffff" title="Peremszín">
   </div>
+  <div class="st"><span>Szűrők</span></div>
+  <div class="cg"><div class="ch"><span>Fényerő</span><b id="bv">100%</b></div><input type="range" id="bri" min="0.5" max="1.5" step="0.01" value="1"></div>
+  <div class="cg"><div class="ch"><span>Kontraszt</span><b id="kv">100%</b></div><input type="range" id="con" min="0.5" max="1.5" step="0.01" value="1"></div>
+  <div class="cg"><div class="ch"><span>Fekete-fehér</span><b id="gv">0%</b></div><input type="range" id="gray" min="0" max="1" step="0.01" value="0"></div>
+  <div class="st"><span>Szöveg a jelvényen</span></div>
+  <input type="text" id="txt" maxlength="40" placeholder="Felirat" style="width:100%;padding:10px;margin-bottom:8px;border-radius:9px;border:1px solid var(--bd);background:var(--alt);color:var(--tx);font-size:16px">
+  <div class="sw"><input type="color" id="tcol" value="#ffffff" title="Szövegszín"><label style="flex:1;display:flex;gap:8px;align-items:center;font-size:.86rem"><input type="checkbox" id="arc" style="width:18px;height:18px;accent-color:var(--ac)"> Íves (felül: Hely negatív, alul: pozitív)</label></div>
+  <div class="cg"><div class="ch"><span>Betűméret</span><b id="tv">5 mm</b></div><input type="range" id="tsz" min="2" max="20" step="0.5" value="5"></div>
+  <div class="cg"><div class="ch"><span>Hely (fel / le)</span><b id="yv">0 mm</b></div><input type="range" id="ty" min="-40" max="40" step="0.5" value="0"></div>
   <div class="row"><button class="btn" id="center">Középre</button><button class="btn" id="reset">Alaphelyzet</button></div>
   <div class="row" style="margin:0"><button class="btn p" id="add">+ 1 db az ívre</button><button class="btn b" id="fill">Teljes ív</button></div>
  </div>
@@ -78,6 +86,7 @@ input[type=range]{width:100%;accent-color:var(--ac)}
   <div class="st"><span>A4 ív (210 × 297 mm)</span><button class="btn d" id="clear" style="padding:6px 10px">Ív törlése</button></div>
   <div class="stat" id="stat"></div>
   <label class="stat" style="display:flex;gap:8px;align-items:center;cursor:pointer;margin-bottom:8px"><input type="checkbox" id="noDash" style="width:18px;height:18px;accent-color:var(--ac)"> Szaggatott vonal elrejtése mentéskor</label>
+  <label class="stat" style="display:flex;gap:8px;align-items:center;cursor:pointer;margin-bottom:8px"><input type="checkbox" id="marks" style="width:18px;height:18px;accent-color:var(--ac)"> Vágásjelek (kis jelek a körök mellett)</label>
   <div class="sheetbox"><canvas id="sheet"></canvas></div>
   <p class="stat" style="text-align:center;margin-top:10px">Nyomtatáskor 100%-os méretet válassz (ne „illesztés”). A lap tetején lévő 50 mm-es vonalzóval ellenőrizheted.</p>
  </div>
@@ -85,7 +94,7 @@ input[type=range]{width:100%;accent-color:var(--ac)}
 </div>
 <script>
 (function(){
-var S={img:null,face:25,cut:35,zoom:1,rot:0,ox:0,oy:0,mode:'ext',col:'#ffffff'};
+var S={img:null,face:25,cut:35,zoom:1,rot:0,ox:0,oy:0,mode:'ext',col:'#ffffff',bri:1,con:1,gray:0,txt:'',tcol:'#ffffff',tsz:5,ty:0,arc:false};
 var badges=[],hits=[];
 var $=function(i){return document.getElementById(i)};
 var ed=$('ed'),ex=ed.getContext('2d'),sheet=$('sheet');
@@ -106,9 +115,9 @@ function labels(){
   $('cutInfo').textContent='Kivágás: '+S.cut+' mm';
   $('cv').textContent=S.cut+' mm';
   $('zv').textContent=Math.round(S.zoom*100)+'%';
-  $('rv').textContent=S.rot+'°';
+  $('bv').textContent=Math.round(S.bri*100)+'%';$('kv').textContent=Math.round(S.con*100)+'%';$('gv').textContent=Math.round(S.gray*100)+'%';$('tv').textContent=S.tsz+' mm';$('yv').textContent=S.ty+' mm';
 }
-function resetPos(){S.ox=0;S.oy=0;S.zoom=1;S.rot=0;$('zoom').value=1;$('rot').value=0}
+function resetPos(){S.ox=0;S.oy=0;S.zoom=1;S.rot=0;$('zoom').value=1}
 
 function badge(ctx,cx,cy,b,guides){
   var cr=b.cut/2,fr=b.face/2;
@@ -121,9 +130,11 @@ function badge(ctx,cx,cy,b,guides){
     var d=b.mode==='sol'?b.face:b.cut;
     var sc=d/Math.min(b.img.width,b.img.height)*b.zoom;
     ctx.translate(cx+b.ox,cy+b.oy);ctx.rotate(b.rot*Math.PI/180);
+    if(b.bri!==1||b.con!==1||b.gray>0)ctx.filter='brightness('+b.bri+') contrast('+b.con+') grayscale('+b.gray+')';
     ctx.drawImage(b.img,-b.img.width*sc/2,-b.img.height*sc/2,b.img.width*sc,b.img.height*sc);
   }
   ctx.restore();
+  drawText(ctx,cx,cy,b);
   if(guides){
     ctx.save();
     ctx.beginPath();ctx.arc(cx,cy,cr,0,6.2832);ctx.strokeStyle='#64748b';ctx.lineWidth=.25;ctx.stroke();
@@ -132,7 +143,7 @@ function badge(ctx,cx,cy,b,guides){
   }
 }
 
-function drawEd(){
+function drawEd(){persist();
   var w=ed.width,view=S.cut*1.3,k=w/view,c=view/2;
   ex.setTransform(1,0,0,1,0,0);ex.fillStyle='#000000';ex.fillRect(0,0,w,w);
   ex.setTransform(k,0,0,k,0,0);
@@ -158,7 +169,6 @@ $('file').onchange=function(e){
 
 /* csúszkák és gombok */
 $('zoom').oninput=function(){S.zoom=+this.value;labels();drawEd()};
-$('rot').oninput=function(){S.rot=+this.value;labels();drawEd()};
 $('cut').oninput=function(){S.cut=+this.value;labels();drawEd()};
 function setMode(m){S.mode=m;$('mExt').classList.toggle('p',m==='ext');$('mSol').classList.toggle('p',m==='sol');drawEd()}
 $('mExt').onclick=function(){setMode('ext')};
@@ -186,8 +196,8 @@ ed.addEventListener('pointermove',function(e){
     if(!pin){pin={d:dist,a:ang,z:S.zoom,r:S.rot}}
     else{
       S.zoom=Math.min(4,Math.max(.2,pin.z*dist/pin.d));
-      var r=Math.round(pin.r+ang-pin.a);while(r>180)r-=360;while(r<-180)r+=360;S.rot=r;
-      $('zoom').value=S.zoom;$('rot').value=S.rot;labels();drawEd();
+
+      $('zoom').value=S.zoom;labels();drawEd();
     }
   }
 });
@@ -199,7 +209,7 @@ ed.addEventListener('wheel',function(e){
 },{passive:false});
 
 /* A4 ív */
-function snap(){return {img:S.img,face:S.face,cut:S.cut,zoom:S.zoom,rot:S.rot,ox:S.ox,oy:S.oy,mode:S.mode,col:S.col}}
+function snap(){return Object.assign({},S)}
 var GAP=2,MX=8,TOP=18,BOT=8;
 function cap(cut){
   var c=Math.floor((210-2*MX+GAP)/(cut+GAP)),r=Math.floor((297-TOP-BOT+GAP)/(cut+GAP));
@@ -218,7 +228,8 @@ function renderA4(cv,dpi,exp){
     if(x+b.cut>210-MX){x=MX;y+=rowH+GAP;rowH=0}
     if(y+b.cut>297-BOT)return;
     var cx=x+b.cut/2,cy=y+b.cut/2;
-    badge(c,cx,cy,b,(exp&&hideDash)?'cut':true);rects.push({i:i,cx:cx,cy:cy,r:b.cut/2});
+    badge(c,cx,cy,b,(exp&&hideDash)?'cut':true);
+    if(marks)ticks(c,cx,cy,b.cut/2);rects.push({i:i,cx:cx,cy:cy,r:b.cut/2});
     x+=b.cut+GAP;rowH=Math.max(rowH,b.cut);
   });
   return rects;
@@ -252,8 +263,49 @@ function save(blob,name){
   }).catch(function(){});
 }
 
-var hideDash=false;
-$('noDash').onchange=function(){hideDash=this.checked};
+var hideDash=false,marks=false;
+$('noDash').onchange=function(){hideDash=this.checked;persist()};
+$('marks').onchange=function(){marks=this.checked;persist();drawSheet()};
+[['bri','bri'],['con','con'],['gray','gray'],['tsz','tsz'],['ty','ty']].forEach(function(p){$(p[0]).oninput=function(){S[p[1]]=+this.value;labels();drawEd()}});
+$('txt').oninput=function(){S.txt=this.value;drawEd()};
+$('tcol').oninput=function(){S.tcol=this.value;drawEd()};
+$('arc').onchange=function(){S.arc=this.checked;drawEd()};
+function drawText(ctx,cx,cy,b){
+  if(!b.txt)return;
+  ctx.save();ctx.fillStyle=b.tcol;ctx.font='bold '+b.tsz+'px sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';
+  ctx.translate(cx,cy);
+  if(!b.arc){ctx.fillText(b.txt,0,b.ty)}
+  else{
+    var R=b.face/2*0.78,top=b.ty<=0,ch=Array.from(b.txt),w=ch.map(function(c){return ctx.measureText(c).width}),tot=w.reduce(function(a,x){return a+x},0),cum=0;
+    ch.forEach(function(c,i){
+      var th=-tot/(2*R)+(cum+w[i]/2)/R;cum+=w[i];
+      ctx.save();
+      if(top){ctx.rotate(th);ctx.fillText(c,0,-R)}else{ctx.rotate(-th);ctx.fillText(c,0,R)}
+      ctx.restore();
+    });
+  }
+  ctx.restore();
+}
+function ticks(c,cx,cy,r){
+  c.save();c.strokeStyle='#000';c.lineWidth=.2;c.setLineDash([]);
+  for(var i=0;i<4;i++){var a=i*Math.PI/2,co=Math.cos(a),si=Math.sin(a);c.beginPath();c.moveTo(cx+co*(r+.3),cy+si*(r+.3));c.lineTo(cx+co*(r+1.1),cy+si*(r+1.1));c.stroke()}
+  c.restore();
+}
+function persist(){
+  try{localStorage.setItem('bms1',JSON.stringify({face:S.face,cut:S.cut,mode:S.mode,col:S.col,bri:S.bri,con:S.con,gray:S.gray,txt:S.txt,tcol:S.tcol,tsz:S.tsz,ty:S.ty,arc:S.arc,hideDash:hideDash,marks:marks}))}catch(e){}
+}
+function loadSaved(){
+  try{
+    var j=JSON.parse(localStorage.getItem('bms1')||'null');if(!j)return;
+    ['face','cut','mode','col','bri','con','gray','txt','tcol','tsz','ty','arc'].forEach(function(k){if(j[k]!==undefined)S[k]=j[k]});
+    hideDash=!!j.hideDash;marks=!!j.marks;
+    [].forEach.call($('sizes').children,function(b,i){b.classList.toggle('on',SIZES[i][0]===S.face)});
+    $('cut').min=S.face+6;$('cut').max=S.face+16;$('cut').value=S.cut;
+    ['bri','con','gray','tsz','ty','txt','tcol'].forEach(function(k){$(k).value=S[k]});
+    $('arc').checked=S.arc;$('noDash').checked=hideDash;$('marks').checked=marks;$('col').value=S.col;
+    setMode(S.mode);
+  }catch(e){}
+}
 /* pontos méretű A4 PDF (a kép 1:1-ben az egész lapot kitölti) */
 function makePdf(jpg,w,h){
   var enc=new TextEncoder(),parts=[],offs=[],len=0;
@@ -293,7 +345,7 @@ $('pdfBtn').onclick=function(){
   x.font='28px sans-serif';x.fillText('Válassz saját képet!',300,335);
   var im=new Image();im.onload=function(){S.img=im;labels();drawEd();$('fill').click()};im.src=c.toDataURL();
 })();
-labels();drawEd();
+loadSaved();labels();drawEd();
 if('serviceWorker' in navigator&&location.protocol.indexOf('http')===0){navigator.serviceWorker.register('sw.js').catch(function(){})}
 })();
 </script>
